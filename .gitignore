@@ -1,0 +1,12 @@
+# Ignore everything inside the code & docker folder
+code/*
+docker/**
+
+# Keep a hidden file tracked so Git recognizes the folder
+!code/.gitkeep
+
+# Keep subdirectories traversable so nested example files can be un-ignored
+!docker/**/
+
+# Keep all example files inside docker
+!docker/**/*example*

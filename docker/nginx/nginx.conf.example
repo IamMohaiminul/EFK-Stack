@@ -1,0 +1,60 @@
+user  nginx;
+worker_processes  1;
+
+error_log  /dev/stderr warn;
+pid        /var/run/nginx.pid;
+
+events {
+    worker_connections  1024;
+}
+
+http {
+    map $request_uri $request_uri_path {
+        "~^(?P<path>[^?]*)(\?.*)?$" $path;
+    }
+
+    # generate unique correlation id if not provided
+    map $http_x_u_request_id $x_u_request_id {
+        default   "${request_id}";
+        ~*        "${http_x_u_request_id}";
+    }
+
+    log_format custom_format '$remote_addr - $remote_user [$time_local] '
+                              '"$request_method $request_uri $scheme" '
+                              '$status $body_bytes_sent $request_time - '
+                              '"$http_referer" "$http_user_agent" '
+                              '"$http_x_forwarded_for" "$upstream_response_time" '
+                              '"$upstream_http_api_log" "$http_x_real_ip" '
+                              '"$x_u_request_id" "use_for_tdagent_nginx_key"';
+
+    access_log /dev/stderr custom_format;  # Log to stderr for Docker
+
+    # Other configurations
+    include       /etc/nginx/mime.types;
+    default_type  application/octet-stream;
+
+    # Your server block
+    server {
+        listen       80;
+        server_name  localhost;
+
+        root   /var/www/public;
+        index  index.php index.html index.htm;
+
+        location / {
+            try_files $uri $uri/ /index.php?$query_string;
+        }
+
+        location ~ \.php$ {
+            include fastcgi_params;
+            fastcgi_pass app:9000;
+            fastcgi_index index.php;
+            fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+            fastcgi_param DOCUMENT_ROOT $realpath_root;
+        }
+
+        location ~ /\.ht {
+            deny all;
+        }
+    }
+}

@@ -1,0 +1,5 @@
+FROM fluent/fluentd:edge-debian
+
+USER root
+RUN gem install 'fluent-plugin-elasticsearch:5.4.3' fluent-plugin-rewrite-tag-filter fluent-plugin-record-modifier --no-document
+USER fluent
